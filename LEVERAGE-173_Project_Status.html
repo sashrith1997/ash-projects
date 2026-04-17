@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEVERAGE-173 — Ops Task Calendar Project Status</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #242836; --border: #2e3348;
+    --text: #e4e6f0; --text-dim: #8b8fa3; --accent: #6c7aff; --accent-dim: rgba(108,122,255,0.12);
+    --green: #34d399; --green-dim: rgba(52,211,153,0.12); --yellow: #fbbf24; --yellow-dim: rgba(251,191,36,0.12);
+    --red: #f87171; --red-dim: rgba(248,113,113,0.12); --orange: #fb923c; --orange-dim: rgba(251,146,60,0.12);
+    --purple: #a78bfa; --purple-dim: rgba(167,139,250,0.12);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .header { text-align: center; padding: 40px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 32px; }
+  .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+  .header .subtitle { color: var(--text-dim); font-size: 13px; }
+  .header .links { margin-top: 12px; display: flex; justify-content: center; gap: 16px; font-size: 12px; }
+  .header .links a { color: var(--accent); text-decoration: none; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-yellow { background: var(--yellow-dim); color: var(--yellow); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-blue { background: var(--accent-dim); color: var(--accent); }
+  .badge-purple { background: var(--purple-dim); color: var(--purple); }
+  .badge-orange { background: var(--orange-dim); color: var(--orange); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 10px 16px; background: transparent; border: none; color: var(--text-dim); font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .card p { font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+
+  /* Mode Grid */
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin: 16px 0; }
+  .mode-card { background: var(--surface2); border-radius: 8px; padding: 16px; border-left: 3px solid var(--border); }
+  .mode-card.live { border-left-color: var(--green); }
+  .mode-card.tested { border-left-color: var(--yellow); }
+  .mode-card.done { border-left-color: var(--accent); }
+  .mode-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .mode-card p { font-size: 12px; color: var(--text-dim); }
+
+  /* Tables */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0; }
+  .tbl th { background: var(--surface2); text-align: left; padding: 10px 12px; color: var(--text-dim); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .tbl tr:hover td { background: var(--surface2); }
+
+  /* Slack Preview */
+  .slack-msg { background: #1a1d24; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 10px 0; font-size: 13px; }
+  .slack-msg.thread { border-left-color: var(--yellow); margin-left: 24px; }
+  .slack-msg .sender { font-weight: 700; margin-bottom: 6px; font-size: 13px; }
+  .slack-msg .body { color: var(--text-dim); white-space: pre-line; font-size: 12.5px; line-height: 1.7; }
+  .slack-msg .body strong { color: var(--text); }
+  .user-tag { background: var(--accent-dim); color: var(--accent); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+
+  /* Calendar Event Preview */
+  .cal-ev { background: var(--surface2); border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 8px 0; }
+  .cal-ev .title { font-size: 13px; font-weight: 600; }
+  .cal-ev .meta { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+
+  /* Confluence Preview */
+  .conf-preview { background: #fff; color: #172b4d; border-radius: 8px; padding: 24px; margin: 12px 0; font-size: 13px; }
+  .conf-preview h2 { font-size: 18px; margin-bottom: 4px; }
+  .conf-preview .cmeta { color: #6b778c; font-size: 11px; margin-bottom: 12px; }
+  .conf-preview table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 10px 0; }
+  .conf-preview th { background: #f4f5f7; text-align: left; padding: 6px 8px; border: 1px solid #dfe1e6; font-weight: 600; color: #172b4d; }
+  .conf-preview td { padding: 6px 8px; border: 1px solid #dfe1e6; color: #172b4d; }
+
+  /* Infra */
+  .infra-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 12px 0; }
+  .infra-item { background: var(--surface2); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.g { background: var(--green); } .dot.y { background: var(--yellow); } .dot.r { background: var(--red); }
+  .infra-item .label { font-size: 13px; }
+  .infra-item .label small { display: block; font-size: 11px; color: var(--text-dim); }
+
+  /* Stat Grid */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+  .stat { background: var(--surface2); border-radius: 8px; padding: 14px; text-align: center; }
+  .stat .num { font-size: 26px; font-weight: 700; }
+  .stat .lbl { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  /* Issue rows */
+  .issue { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .issue:last-child { border: none; }
+  .issue .icon { flex-shrink: 0; }
+  .issue strong { color: var(--text); }
+  .issue span { color: var(--text-dim); }
+
+  /* DM Preview */
+  .dm { background: #1a1d24; border-radius: 8px; padding: 14px 18px; margin: 10px 0; border: 1px solid var(--border); }
+  .dm .dm-to { font-size: 11px; color: var(--text-dim); margin-bottom: 8px; }
+  .dm .dm-body { font-size: 12.5px; color: var(--text-dim); white-space: pre-line; line-height: 1.7; }
+  .dm .dm-body strong { color: var(--text); }
+
+  /* Next Steps */
+  .step { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .step:last-child { border: none; }
+  .step .check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 4px; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .step .check.done { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .step .text { font-size: 13px; }
+  .step .text small { display: block; color: var(--text-dim); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>LEVERAGE-173 — Ops Task Calendar</h1>
+    <div class="subtitle">Automated DRI Notifications, Monthly Confirmation Loop & Confluence Sync</div>
+    <div class="links">
+      <a href="https://rippling.atlassian.net/browse/LEVERAGE-173">JIRA Ticket</a>
+      <a href="https://rippling.atlassian.net/wiki/spaces/PE/pages/6030262468/PEO+Ops+Compliance+Task+Calendar">Confluence Page</a>
+      <a href="https://docs.google.com/spreadsheets/d/1XhfxWhIwNT97HkzmqV3VKgSrHlk_DSpPszixqh5wSjg/edit">Google Sheet</a>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('status')">Project Status</button>
+    <button class="tab" onclick="showTab('mode1')">Confirmation Loop</button>
+    <button class="tab" onclick="showTab('mode2')">DRI Notifications</button>
+    <button class="tab" onclick="showTab('confluence')">Confluence</button>
+    <button class="tab" onclick="showTab('calendar')">Calendar Events</button>
+    <button class="tab" onclick="showTab('data')">Data Quality</button>
+    <button class="tab" onclick="showTab('next')">Next Steps</button>
+  </div>
+
+  <!-- PROJECT STATUS -->
+  <div class="panel active" id="status">
+    <div class="card">
+      <h3>Infrastructure</h3>
+      <div class="infra-grid">
+        <div class="infra-item"><div class="dot g"></div><div class="label">Google Sheet<small>35 tasks loaded, columns validated</small></div></div>
+        <div class="infra-item"><div class="dot g"></div><div class="label">Confluence Page<small>LIVE — PE space, page ID 6030262468</small></div></div>
+        <div class="infra-item"><div class="dot g"></div><div class="label">Google Calendar<small>LIVE — 13 events, DRIs as guests</small></div></div>
+        <div class="infra-item"><div class="dot g"></div><div class="label">Slack Channels<small>#peo-ops-leadership-team ready, testing in #ash-test-private</small></div></div>
+        <div class="infra-item"><div class="dot g"></div><div class="label">DRI Email Mapping<small>6 DRIs resolved to @rippling.com emails</small></div></div>
+        <div class="infra-item"><div class="dot g"></div><div class="label">JIRA Tracking<small>LEVERAGE-173 — Due Apr 17, 2026</small></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Mode Status</h3>
+      <div class="mode-grid">
+        <div class="mode-card tested">
+          <h4><span class="badge badge-yellow">TESTED</span> Mode 1: Monthly Confirmation</h4>
+          <p>Posts to #peo-ops-leadership-team with @peo-aso-ops-supervisors tag. Data quality flags in thread. Tested in #ash-test-private.</p>
+        </div>
+        <div class="mode-card tested">
+          <h4><span class="badge badge-yellow">TESTED</span> Mode 2: DRI Notifications</h4>
+          <p>3 sample notifications for tasks due in 30 days. In production: Slack DMs to DRIs + manager CC. Tested in #ash-test-private.</p>
+        </div>
+        <div class="mode-card live">
+          <h4><span class="badge badge-green">LIVE</span> Mode 3: Confluence Sync</h4>
+          <p>Page created in PE space with full task table, upcoming tasks, data quality section, and process documentation.</p>
+        </div>
+        <div class="mode-card live">
+          <h4><span class="badge badge-green">LIVE</span> Mode 4: Calendar Sync</h4>
+          <p>13 events on PEO/ASO Ops Calendar. DRIs added as guests. 1 recurring (monthly OH WC reporting). No notifications sent.</p>
+        </div>
+        <div class="mode-card done">
+          <h4><span class="badge badge-blue">DEMO</span> Mode 5: Status Dashboard</h4>
+          <p>On-demand snapshot: tasks by timeframe, pending confirmations, data quality issues. Available via skill invocation.</p>
+        </div>
+        <div class="mode-card done">
+          <h4><span class="badge badge-green">DONE</span> Mode 6: First-Time Setup</h4>
+          <p>Calendar renamed, sheet located, Confluence created, columns validated. Setup complete.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Stats</h3>
+      <div class="stat-grid">
+        <div class="stat"><div class="num" style="color:var(--accent)">35</div><div class="lbl">Total Tasks</div></div>
+        <div class="stat"><div class="num" style="color:var(--green)">13</div><div class="lbl">Calendar Events</div></div>
+        <div class="stat"><div class="num" style="color:var(--yellow)">11</div><div class="lbl">Data Issues</div></div>
+        <div class="stat"><div class="num" style="color:var(--green)">6</div><div class="lbl">DRIs Mapped</div></div>
+        <div class="stat"><div class="num" style="color:var(--orange)">1</div><div class="lbl">Due This Month</div></div>
+        <div class="stat"><div class="num" style="color:var(--red)">2</div><div class="lbl">Days to JIRA Due</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE 1: CONFIRMATION LOOP -->
+  <div class="panel" id="mode1">
+    <div class="card">
+      <h3>Mode 1: Monthly Supervisor Confirmation Loop</h3>
+      <p>Posts to <strong>#peo-ops-leadership-team</strong> (testing: #ash-test-private). Uses <span class="user-tag">@peo-aso-ops-supervisors</span> group tag. Data quality flags posted as thread reply. Frequency: <strong>monthly</strong>.</p>
+    </div>
+
+    <div class="card">
+      <h3>Parent Message</h3>
+      <div class="slack-msg">
+        <div class="sender">Ash S <span class="badge badge-yellow">(Testing-WIP)</span></div>
+        <div class="body"><strong>(Testing-WIP) Monthly Ops Task Calendar Confirmation</strong>
+
+Hey team — monthly reminder to review and confirm your entries in the <strong>PEO Ops Compliance Task Calendar</strong>.
+
+Before we push updates to the calendar and Confluence, we need everyone to verify their tasks are accurate: owner, dates, frequency, and any notes.
+
+:page_facing_up: <strong>Sheet:</strong> <a href="#" style="color:var(--accent)">PEO Ops Compliance Task Calendar</a>
+
+<strong>Ask:</strong> Review tasks under your pillar and confirm entries are correct. Edit directly in the sheet if anything needs updating. Drop a :white_check_mark: reaction on this message once you're done.
+
+Targeting confirmation from everyone by <strong>April 17, 2026</strong>. If anything looks off, flag in thread.
+
+cc: <span class="user-tag">@peo-aso-ops-supervisors</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Thread Reply — Data Quality Flags</h3>
+      <div class="slack-msg thread">
+        <div class="sender">Ash S <span class="badge badge-yellow">(Testing-WIP)</span></div>
+        <div class="body"><strong>(Testing-WIP) Data Quality Flags — Please Fix During Review</strong>
+
+:red_circle: <strong>Missing Supervisor DRI (3 tasks):</strong>
+• License Applications and Renewals (DRI: Darlene, no Supervisor)
+• Bond Renewals (DRI: Darlene, no Supervisor)
+• Gross Wages / Audited Financials / Unaudited Financials / Quarterly Reports / Payroll Tax Certs (DRI: Zach Stein/Darlene, no Supervisor)
+
+:orange_circle: <strong>Missing Due Date (5 tasks):</strong>
+• New Hire Reporting PEO: no due date, no description
+• License Applications and Renewals: "varies"
+• Bond Renewals: "varies"
+• Gross Wages: "varies"
+• Rate Updates: has date (Mar 31) but no DRI, Supervisor, or Description
+
+:yellow_circle: <strong>Needs Clarification (3 tasks):</strong>
+• PCI ND WSI Account: Quarterly frequency, but no DRI or description
+• Initiate Billing Jira for True-up: "No specific due date", no Supervisor
+• NY SRS: 3 tiered due dates by employee count — should each tier be a separate calendar event?</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Confirmation Tracker (sample)</h3>
+      <table class="tbl">
+        <tr><th>Supervisor</th><th>Pillar</th><th>Status</th></tr>
+        <tr><td>Shameema Parveen</td><td>Navnit Gautam</td><td><span class="badge badge-green">✅ Confirmed</span></td></tr>
+        <tr><td>Shourya Prakash</td><td>Navnit Gautam</td><td><span class="badge badge-yellow">⏳ Pending</span></td></tr>
+        <tr><td>Priyanka Roy</td><td>Navnit Gautam</td><td><span class="badge badge-yellow">⏳ Pending</span></td></tr>
+        <tr><td>Punit Mehta</td><td>Freecy Francis</td><td><span class="badge badge-green">✅ Confirmed</span></td></tr>
+        <tr><td>Madhuri K</td><td>Freecy Francis</td><td><span class="badge badge-yellow">⏳ Pending</span></td></tr>
+        <tr><td>Arun Prashanth</td><td>Freecy Francis</td><td><span class="badge badge-green">✅ Confirmed</span></td></tr>
+        <tr><td>Vedant Chopra</td><td>TBH</td><td><span class="badge badge-green">✅ Confirmed</span></td></tr>
+        <tr><td>Ria Ray</td><td>TBH</td><td><span class="badge badge-yellow">⏳ Pending</span></td></tr>
+      </table>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:6px;">* Sample data — actual tracker pulls from Slack reactions on the posted message.</p>
+    </div>
+  </div>
+
+  <!-- MODE 2: DRI NOTIFICATIONS -->
+  <div class="panel" id="mode2">
+    <div class="card">
+      <h3>Mode 2: DRI Advance Notifications</h3>
+      <p>Slack DMs to DRIs + their manager for tasks coming up in the next 30 days. During testing: all go to <strong>#ash-test-private</strong>.</p>
+    </div>
+
+    <div class="card">
+      <h3>Tasks Due — Next 30 Days (from Apr 15, 2026)</h3>
+      <table class="tbl">
+        <tr><th>Task</th><th>Due</th><th>DRI</th><th>Manager CC</th></tr>
+        <tr><td>CA Healthy SF Mandate (HSCO)</td><td><span class="badge badge-red">Apr 30</span></td><td>Ayushee Nandani / Priyangsu Das</td><td>Vedant Chopra</td></tr>
+        <tr><td>Pay Data Reports — CPDR</td><td><span class="badge badge-orange">May 13</span></td><td>Ayushee Nandani / Priyangsu Das</td><td>Vedant Chopra</td></tr>
+        <tr><td>OH Estimated Premiums Request</td><td><span class="badge badge-orange">May 15</span></td><td>Amreen Saud / Ira Mahajan</td><td>Vedant Chopra</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>DM Previews</h3>
+      <div class="dm">
+        <div class="dm-to">📩 To: <strong>Ayushee Nandani</strong> (anandani@rippling.com) · Manager CC: Vedant Chopra</div>
+        <div class="dm-body">Hey Ayushee 👋 — heads up that <strong>CA Healthy SF Mandate (HSCO)</strong> is coming up on <strong>April 30, 2026</strong>.
+
+This is your advance notice so you have time to prepare. Relevant details:
+• <strong>Applies to:</strong> Internal Entity, PEO, HR Services
+• <strong>Description:</strong> Timely submission of HSCO reports mandated by State-level agencies.
+• <strong>SOP:</strong> HCSO Playbook
+
+Vedant Chopra is looped in. Let me know if anything has changed on your end.
+
+<span style="font-size:11px;color:var(--text-dim);">(Testing-WIP) — sent via Ops Task Calendar automation</span></div>
+      </div>
+      <div class="dm">
+        <div class="dm-to">📩 To: <strong>Ayushee Nandani</strong> (anandani@rippling.com) · Manager CC: Vedant Chopra</div>
+        <div class="dm-body">Hey Ayushee 👋 — heads up that <strong>Pay Data Reports — CPDR</strong> is coming up on <strong>May 13, 2026</strong>.
+
+This is your advance notice so you have time to prepare. Relevant details:
+• <strong>Applies to:</strong> Internal Entity, PEO, HR Services
+• <strong>Description:</strong> Filing state/federal mandated Employee & Pay Data Reports for large employers.
+• <strong>Note:</strong> No option to mark ineligible
+
+Vedant Chopra is looped in. Let me know if anything has changed on your end.
+
+<span style="font-size:11px;color:var(--text-dim);">(Testing-WIP) — sent via Ops Task Calendar automation</span></div>
+      </div>
+      <div class="dm">
+        <div class="dm-to">📩 To: <strong>Amreen Saud</strong> (asaud@rippling.com) · Manager CC: Vedant Chopra</div>
+        <div class="dm-body">Hey Amreen 👋 — heads up that <strong>OH Estimated Premiums Request</strong> is coming up on <strong>May 15, 2026</strong>.
+
+This is your advance notice so you have time to prepare. Relevant details:
+• <strong>Applies to:</strong> PEO
+• <strong>Description:</strong> OH BWC POC provides premium estimates. Compare to actuals and annualize payroll.
+
+Vedant Chopra is looped in. Let me know if anything has changed on your end.
+
+<span style="font-size:11px;color:var(--text-dim);">(Testing-WIP) — sent via Ops Task Calendar automation</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFLUENCE -->
+  <div class="panel" id="confluence">
+    <div class="card">
+      <h3>Mode 3: Confluence Page <span class="badge badge-green">LIVE</span></h3>
+      <p>Source of truth for all compliance tasks. Auto-updated after each monthly confirmation cycle.</p>
+      <p style="margin-top:8px;"><a href="https://rippling.atlassian.net/wiki/spaces/PE/pages/6030262468/PEO+Ops+Compliance+Task+Calendar" style="color:var(--accent);font-size:13px;">Open in Confluence →</a></p>
+    </div>
+
+    <div class="card">
+      <h3>Page Preview</h3>
+      <div class="conf-preview">
+        <h2>PEO Ops Compliance Task Calendar</h2>
+        <div class="cmeta">Source of truth — last updated: April 15, 2026 (monthly cycle) · Source: Google Sheet · JIRA: LEVERAGE-173</div>
+        <h3 style="font-size:14px;margin-top:12px;">⏰ Upcoming Tasks (Next 90 Days)</h3>
+        <table>
+          <tr><th>Task</th><th>Due</th><th>DRI</th><th>Supervisor</th><th>Applies To</th></tr>
+          <tr><td>CA Healthy SF (HSCO)</td><td>Apr 30</td><td>Ayushee / Priyangsu</td><td>Vedant</td><td>Internal, PEO, HRS</td></tr>
+          <tr><td>CPDR</td><td>May 13</td><td>Ayushee / Priyangsu</td><td>Vedant</td><td>Internal, PEO, HRS</td></tr>
+          <tr><td>OH Est. Premiums</td><td>May 15</td><td>Amreen / Ira</td><td>Vedant</td><td>PEO</td></tr>
+          <tr><td>NY SRS (15-29)</td><td>May 15</td><td>Devansh</td><td>Shourya</td><td>PEO, HRS</td></tr>
+          <tr><td>EEO-1</td><td>Jun 24</td><td>Ayushee / Priyangsu</td><td>Vedant</td><td>Internal, PEO, HRS</td></tr>
+          <tr><td>OH WC Premiums</td><td>Jun 30</td><td>Amreen / Ira</td><td>Vedant</td><td>PEO</td></tr>
+          <tr><td>NY SRS (10-14)</td><td>Jul 15</td><td>Devansh</td><td>Shourya</td><td>PEO, HRS</td></tr>
+          <tr><td>Annual Compliance</td><td>Jul 31</td><td>Janish</td><td>Sameer</td><td>PEO</td></tr>
+        </table>
+        <p style="font-size:11px;color:#6b778c;text-align:center;margin-top:8px;">Full 35-task calendar + Data Quality section + How This Works — all on the live page</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="panel" id="calendar">
+    <div class="card">
+      <h3>Mode 4: Google Calendar Events <span class="badge badge-green">LIVE</span></h3>
+      <p>13 events on <strong>PEO/ASO Ops Calendar</strong>. DRIs added as guests. No notifications sent.</p>
+    </div>
+
+    <div class="card">
+      <h3>All Events Created</h3>
+      <table class="tbl">
+        <tr><th>Event</th><th>Date</th><th>DRI Guests</th><th>Type</th></tr>
+        <tr><td>CA Healthy SF (HSCO)</td><td>Apr 30</td><td>anandani@, pdas@</td><td>One-time</td></tr>
+        <tr><td>OH WC Monthly Reporting</td><td>7th monthly</td><td>asaud@, imahajan@</td><td><span class="badge badge-purple">Recurring ×12</span></td></tr>
+        <tr><td>Pay Data — CPDR</td><td>May 13</td><td>anandani@, pdas@</td><td>One-time</td></tr>
+        <tr><td>OH Estimated Premiums</td><td>May 15</td><td>asaud@, imahajan@</td><td>One-time</td></tr>
+        <tr><td>NY SRS (15–29 EEs)</td><td>May 15</td><td>dbajpai@</td><td>One-time</td></tr>
+        <tr><td>Pay Data — EEO-1</td><td>Jun 24</td><td>anandani@, pdas@</td><td>One-time</td></tr>
+        <tr><td>OH WC Premium Payments</td><td>Jun 30</td><td>asaud@, imahajan@</td><td>One-time</td></tr>
+        <tr><td>NY SRS (10–14 EEs)</td><td>Jul 15</td><td>dbajpai@</td><td>One-time</td></tr>
+        <tr><td>Annual Compliance Assessment</td><td>Jul 31</td><td>ppais@</td><td>One-time</td></tr>
+        <tr><td>OH BWC PAW (RP1/2/3)</td><td>Aug 31</td><td>asaud@, imahajan@</td><td>One-time</td></tr>
+        <tr><td>OH True-up Filings</td><td>Aug 31</td><td>asaud@, imahajan@</td><td>One-time</td></tr>
+        <tr><td>NV DETR Upload</td><td>Sep 10</td><td>pdas@</td><td>One-time</td></tr>
+        <tr><td>MA HIRD</td><td>Dec 14</td><td>anandani@, pdas@</td><td>One-time</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Event Preview (sample)</h3>
+      <div class="cal-ev">
+        <div class="title">CA Healthy SF Mandate (HSCO) — DRI: Ayushee Nandani</div>
+        <div class="meta">📅 April 30, 2026 · All Day · PEO/ASO Ops Calendar</div>
+        <div class="meta">👤 Guests: anandani@rippling.com, pdas@rippling.com</div>
+        <div class="meta">📝 Timely submission of HSCO reports · Links to Confluence + Sheet in description</div>
+      </div>
+      <div class="cal-ev">
+        <div class="title">OH WC Monthly Payroll Reporting — DRI: Amreen Saud</div>
+        <div class="meta">📅 7th of every month (recurring ×12) · PEO/ASO Ops Calendar</div>
+        <div class="meta">👤 Guests: asaud@rippling.com, imahajan@rippling.com</div>
+        <div class="meta">📝 Monthly client & payroll reporting for OH & ND</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Skipped (no concrete date)</h3>
+      <p>These tasks have "varies", "2 days from notice", "90 days from EE hire", or missing dates — can't auto-create calendar events until supervisors provide specific dates:</p>
+      <p style="margin-top:8px;">Worker's Comp Notices (NY/Non-NY), PEO WC Blockers, License Apps, Bond Renewals, Gross Wages, Audited/Unaudited Financials, Quarterly Reports, Payroll Tax Certs, State Retirement Savings, Commuter Benefits, MWR, OH BWC Audit, New Hire Reporting, PCI ND WSI, Billing Jira True-up, Rate Updates</p>
+    </div>
+  </div>
+
+  <!-- DATA QUALITY -->
+  <div class="panel" id="data">
+    <div class="card">
+      <h3>Data Quality Issues (11 total)</h3>
+      <p>Flagged in the monthly confirmation thread so supervisors fix them during review.</p>
+    </div>
+
+    <div class="card">
+      <h3 style="color:var(--red)">🔴 Missing Supervisor (7 tasks)</h3>
+      <div class="issue"><div class="icon">📌</div><div><strong>License Applications and Renewals</strong> — <span>DRI: Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>Bond Renewals</strong> — <span>DRI: Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>Gross Wages</strong> — <span>DRI: Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>Audited Financial Statements</strong> — <span>DRI: Zach Stein/Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>Unaudited Financial Statements</strong> — <span>DRI: Zach Stein/Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>PEO Quarterly Financial Reports</strong> — <span>DRI: Zach Stein/Darlene, no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">📌</div><div><strong>PEO Quarterly Payroll Tax Certs</strong> — <span>DRI: Zach Stein/Darlene, no Supervisor</span></div></div>
+    </div>
+
+    <div class="card">
+      <h3 style="color:var(--orange)">🟠 Missing Due Date (5 tasks)</h3>
+      <div class="issue"><div class="icon">📅</div><div><strong>New Hire Reporting PEO</strong> — <span>No due date, no description</span></div></div>
+      <div class="issue"><div class="icon">📅</div><div><strong>License Applications and Renewals</strong> — <span>"varies"</span></div></div>
+      <div class="issue"><div class="icon">📅</div><div><strong>Bond Renewals</strong> — <span>"varies"</span></div></div>
+      <div class="issue"><div class="icon">📅</div><div><strong>Gross Wages</strong> — <span>"varies"</span></div></div>
+      <div class="issue"><div class="icon">📅</div><div><strong>Rate Updates</strong> — <span>Has Mar 31 date but no DRI, Supervisor, or Description</span></div></div>
+    </div>
+
+    <div class="card">
+      <h3 style="color:var(--yellow)">🟡 Needs Clarification (3 tasks)</h3>
+      <div class="issue"><div class="icon">❓</div><div><strong>PCI ND WSI Account</strong> — <span>Quarterly, no DRI or description</span></div></div>
+      <div class="issue"><div class="icon">❓</div><div><strong>Initiate Billing Jira for True-up</strong> — <span>"No specific due date", no Supervisor</span></div></div>
+      <div class="issue"><div class="icon">❓</div><div><strong>NY SRS</strong> — <span>3 tiered due dates (Mar 18 / May 15 / Jul 15) by employee count — one event per tier?</span></div></div>
+    </div>
+  </div>
+
+  <!-- NEXT STEPS -->
+  <div class="panel" id="next">
+    <div class="card">
+      <h3>What's Done</h3>
+      <div class="step"><div class="check done">✓</div><div class="text">Google Sheet located and validated<small>35 tasks, 10 columns, all mapped</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">Calendar rename: PEO/ASO Ops Leave Calendar → PEO/ASO Ops Calendar<small>Danny approved, already executed</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">ops-task-calendar skill installed and operational<small>6 modes, all functional</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">Confluence page created in PE space<small>Page ID 6030262468, parented under PEO/HRS Ops Compliance Leverage</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">13 Google Calendar events created with DRIs as guests<small>All @rippling.com emails resolved, no notifications sent</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">Mode 1 (Monthly Confirmation) tested in #ash-test-private<small>@peo-aso-ops-supervisors tag, data quality flags in thread</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">Mode 2 (DRI Notifications) tested in #ash-test-private<small>3 sample notifications for tasks due in 30 days</small></div></div>
+      <div class="step"><div class="check done">✓</div><div class="text">JIRA LEVERAGE-173 updated with full progress<small>Session 2 comment with all details</small></div></div>
+    </div>
+
+    <div class="card">
+      <h3>What's Next</h3>
+      <div class="step"><div class="check"></div><div class="text">Review test messages in #ash-test-private → approve go-live<small>Ash to confirm tone, format, and content of both Slack message types</small></div></div>
+      <div class="step"><div class="check"></div><div class="text">Switch Mode 1 posting from #ash-test-private → #peo-ops-leadership-team<small>Remove (Testing-WIP) prefix, use real channel</small></div></div>
+      <div class="step"><div class="check"></div><div class="text">Switch Mode 2 from test channel → actual DMs to DRIs<small>Remove (Testing-WIP), send real notifications</small></div></div>
+      <div class="step"><div class="check"></div><div class="text">Supervisors resolve 11 data quality issues in the sheet<small>Driven by the confirmation loop — flags are baked into the message</small></div></div>
+      <div class="step"><div class="check"></div><div class="text">Set up monthly scheduled automation<small>Claude scheduled task to run Modes 1→2→3→4 on a cadence</small></div></div>
+      <div class="step"><div class="check"></div><div class="text">Transition LEVERAGE-173 status from Submitted → In Progress → Done<small>Close ticket once all modes are live</small></div></div>
+    </div>
+
+    <div class="card">
+      <h3>DRI Email Reference</h3>
+      <table class="tbl">
+        <tr><th>Name</th><th>Email</th><th>Role</th></tr>
+        <tr><td>Ayushee Nandani</td><td>anandani@rippling.com</td><td>PEO Operations Analyst</td></tr>
+        <tr><td>Amreen Saud</td><td>asaud@rippling.com</td><td>PEO Operations Analyst</td></tr>
+        <tr><td>Ira Mahajan</td><td>imahajan@rippling.com</td><td>PEO Operations Analyst</td></tr>
+        <tr><td>Devansh Bajpai</td><td>dbajpai@rippling.com</td><td>PEO Operations Analyst</td></tr>
+        <tr><td>Priyangsu Das</td><td>pdas@rippling.com</td><td>PEO Operations Analyst</td></tr>
+        <tr><td>Janish Pais</td><td>ppais@rippling.com</td><td>PEO Operations Specialist</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
